@@ -36,6 +36,11 @@ app/templates/members/new.html
 app/templates/reports/monthly.html
 app/templates/reports/unpaid.html
 app/templating.py
+bang-chung/1.1/00-khai-bao-ai.md
+bang-chung/1.1/01-doi-chieu.md
+bang-chung/1.1/02-ket-qua-kiem-thu.txt
+bang-chung/1.1/03-git-ls-files.txt
+bang-chung/1.1/90-phien-dau-tien.md
 docs/ideas.md
 docs/issues/ISSUE-001.md
 docs/issues/ISSUE-002.md
