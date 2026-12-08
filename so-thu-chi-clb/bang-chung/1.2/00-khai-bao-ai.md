@@ -15,7 +15,9 @@ Trợ lý AI đã làm những việc sau:
 - Kiểm chứng năm nhận định bằng cách chạy mã của chính dự án, kết quả chép vào `02-kiem-chung-agent.md`.
 - Viết toàn bộ `01-ban-do-ma-nguon.md`, gồm cả bốn mục và phần kết luận.
 - Viết toàn bộ `02-kiem-chung-agent.md`.
-- Viết `CLAUDE.md` cho dự án và chép sang `03-claude-md.md`.
+- Viết `CLAUDE.md` cho dự án và chép sang `03-claude-md.md`. **Lưu ý:** tệp này được
+  viết trực tiếp từ kết quả khảo sát mã nguồn, không phải sửa từ bản nháp do lệnh
+  `/init` sinh ra, vì bài "Lệnh /init và bản nháp CLAUDE.md" chưa được học.
 - Viết tệp khai báo này.
 - Commit và đẩy nhánh lên fork.
 
