@@ -1,0 +1,67 @@
+FF.                                                                      [100%]
+=================================== FAILURES ===================================
+________________ test_income_on_last_day_of_month_is_in_report _________________
+
+conn = <sqlite3.Connection object at 0x109a1e020>
+make_member = <function make_member.<locals>._make at 0x1099b8d60>
+pay_dues = <function pay_dues.<locals>._pay at 0x1099b8f40>
+
+    def test_income_on_last_day_of_month_is_in_report(conn, make_member, pay_dues):
+        giua_thang = make_member("Nguyễn Văn An")
+        ngay_cuoi = make_member("Lê Minh Khang")
+    
+        pay_dues(giua_thang.id, "2026-10", "2026-10-15", amount=300_000)
+        pay_dues(ngay_cuoi.id, "2026-10", "2026-10-31", amount=500_000)
+    
+        report = monthly_report(conn, 2026, 10)
+    
+        # Đối chứng dương: khoản giữa tháng vào được báo cáo (vế này đang đúng).
+        assert "2026-10-15" in [i.received_on for i in report["incomes"]]
+    
+        # DÒNG TÁI HIỆN LỖI: khoản đúng ngày cuối tháng đang bị loại khỏi báo cáo.
+>       assert "2026-10-31" in [i.received_on for i in report["incomes"]]
+E       AssertionError: assert '2026-10-31' in ['2026-10-15']
+
+tests/test_issue_002.py:25: AssertionError
+________________ test_expense_on_last_day_of_month_is_in_report ________________
+
+conn = <sqlite3.Connection object at 0x109a1eb60>
+
+    def test_expense_on_last_day_of_month_is_in_report(conn):
+        """Phiếu nói tổng chi cũng thấp hơn thực tế: lỗi biên tháng ăn cả hai vế."""
+        ledger.create_expense(
+            conn,
+            spent_on="2026-10-20",
+            amount=120_000,
+            category="Nước uống",
+            description="Khoản giữa tháng",
+            created_by="thuquy",
+        )
+        ledger.create_expense(
+            conn,
+            spent_on="2026-10-31",
+            amount=200_000,
+            category="Sự kiện",
+            description="Khoản ngày cuối tháng",
+            created_by="thuquy",
+        )
+    
+        report = monthly_report(conn, 2026, 10)
+    
+        # Đối chứng dương.
+        assert "2026-10-20" in [e.spent_on for e in report["expenses"]]
+        # DÒNG TÁI HIỆN LỖI.
+>       assert "2026-10-31" in [e.spent_on for e in report["expenses"]]
+E       AssertionError: assert '2026-10-31' in ['2026-10-20']
+
+tests/test_issue_002.py:56: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10
+  /Users/quannh/Workspace/claude-code-samples/so-thu-chi-clb/.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_issue_002.py::test_income_on_last_day_of_month_is_in_report
+FAILED tests/test_issue_002.py::test_expense_on_last_day_of_month_is_in_report
+2 failed, 1 passed, 1 warning in 0.09s
