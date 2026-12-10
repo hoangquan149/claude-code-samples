@@ -29,12 +29,22 @@ def get_member(conn: sqlite3.Connection, member_id: int) -> Member | None:
 
 
 def search_members(conn: sqlite3.Connection, query: str) -> list[Member]:
-    """Find members whose name or student code contains the query text."""
-    query = query.strip()
+    """Find members whose name or student code contains the query text.
+
+    The match ignores letter case (ISSUE-003): phone keyboards default to lower
+    case, so "nguyen" must find the same people as "Nguyen", and "sv2023001"
+    must find SV2023001, which create_member stores upper-cased. Accents still
+    have to match - stripping them is a separate change, not asked for here.
+    """
+    query = query.strip().lower()
     members = list_members(conn)
     if not query:
         return members
-    return [m for m in members if query in m.full_name or query in m.student_code]
+    return [
+        m
+        for m in members
+        if query in m.full_name.lower() or query in m.student_code.lower()
+    ]
 
 
 def count_active_members(conn: sqlite3.Connection) -> int:
