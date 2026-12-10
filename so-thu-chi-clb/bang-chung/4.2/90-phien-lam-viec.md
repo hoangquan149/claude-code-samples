@@ -96,24 +96,8 @@ $ pytest
 79 passed, 1 warning in 0.79s
 ```
 
-## Một chỗ suýt sai nữa, bắt được bằng kiểm thử
+## Ghi chú
 
-Khi thêm ba route, `@router.get("/{member_id}")` đã có sẵn trong `app/routes/members.py`.
-Nếu đặt `/members/import` **sau** nó, FastAPI khớp `member_id = "import"` và trả 404 — chức
-năng tồn tại trong mã nguồn nhưng không ai vào được.
-
-Viết `test_trang_import_khong_bi_route_member_id_nuot` trước để canh đúng chỗ đó, rồi mới
-chèn ba route vào trước `/{member_id}`.
-
-```
-$ grep -n '@router' app/routes/members.py
-62:@router.get("/import")
-68:@router.post("/import/preview")
-103:@router.post("/import/confirm")
-123:@router.get("/{member_id}")
-```
-
-```
-$ pytest
-85 passed, 1 warning in 0.88s
-```
+Một cái bẫy định tuyến nữa (`/members/{member_id}` nuốt `/members/import`) được canh
+bằng kiểm thử viết trước khi thêm route; chi tiết trong thông điệp commit `6bc3a0a`
+và trong `00-khai-bao-ai.md`.
