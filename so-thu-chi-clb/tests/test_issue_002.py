@@ -73,3 +73,48 @@ def test_cancelled_expense_still_excluded_from_report(conn):
 
     assert report["total_expense"] == 0
     assert report["expenses"] == []
+
+
+# --- Bổ sung ở bài 4.1, mục 8 bảng kiểm (độ phủ của kiểm thử) ---
+
+
+def test_ngay_dau_thang_sau_khong_lot_vao_bao_cao(conn, make_member, pay_dues):
+    """Chặn chiều NỚI RỘNG của `<=`, vế mà bộ kiểm thử gốc bỏ trống.
+
+    Bản sửa ISSUE-002 đổi biên trên từ `<` sang `<=`. Nếu lỡ nới thêm một ngày
+    nữa, mọi kiểm thử cũ vẫn xanh: dữ liệu gần biên nhất trong bộ kiểm thử có
+    sẵn là 2026-04-02 (test_reports.py:33), cách biên tận hai ngày.
+    """
+    trong_thang = make_member("Nguyễn Văn An")
+    thang_sau = make_member("Lê Minh Khang")
+
+    pay_dues(trong_thang.id, "2026-10", "2026-10-31", amount=500_000)
+    pay_dues(thang_sau.id, "2026-11", "2026-11-01", amount=700_000)
+
+    report = monthly_report(conn, 2026, 10)
+
+    # Đối chứng dương: ngày cuối tháng 10 phải có.
+    assert "2026-10-31" in [i.received_on for i in report["incomes"]]
+
+    # DÒNG CHẶN: ngày đầu tháng 11 không được lọt vào báo cáo tháng 10.
+    assert "2026-11-01" not in [i.received_on for i in report["incomes"]]
+    assert report["total_income"] == 500_000
+
+
+def test_bien_cuoi_thang_dung_ca_voi_thang_28_ngay(conn, make_member, pay_dues):
+    """Tháng 2 là trường hợp khó nhất của month_range, bộ kiểm thử gốc không chạm.
+
+    Bộ kiểm thử gốc chỉ chạy trên tháng 10/2026 (31 ngày). Lỗi gốc là lỗi biên
+    ngày tháng, mà độ dài tháng chính là thứ sinh ra biên đó.
+    """
+    giua_thang = make_member("Trần Thị Bình")
+    ngay_cuoi = make_member("Phạm Quốc Đạt")
+
+    pay_dues(giua_thang.id, "2026-02", "2026-02-14", amount=100_000)
+    pay_dues(ngay_cuoi.id, "2026-02", "2026-02-28", amount=200_000)
+
+    report = monthly_report(conn, 2026, 2)
+
+    assert "2026-02-14" in [i.received_on for i in report["incomes"]]
+    assert "2026-02-28" in [i.received_on for i in report["incomes"]]
+    assert report["total_income"] == 300_000
