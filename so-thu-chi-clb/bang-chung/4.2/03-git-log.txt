@@ -1,0 +1,136 @@
+commit ee18a34b3d57c19817fc4ebf01840cac7cf8e9c4
+Author: quan dev <cnc-quannh>
+Date:   Thu Dec 10 09:56:19 2026 +0700
+
+    docs: dac ta chuc nang nhap thanh vien tu tep CSV
+    
+    Chot ba cau hoi con mo trong docs/ideas.md y tuong 5:
+    - Cot: doc theo ten o dong tieu de, thu tu tuy y, cot thua bo qua.
+    - Dong loi: khong dung ca tep, phan loai tung dong roi cho xem truoc.
+    - Nhap lai cung tep: cho phep, lan hai moi dong thanh "da co".
+    
+    Commit truoc moi ma nguon de dac ta la moc so sanh, khong phai ban ghi
+    chep lai nhung gi da lam.
+    
+    Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+ so-thu-chi-clb/bang-chung/4.2/01-dac-ta.md | 74 ++++++++++++++++++++++++++++++
+ 1 file changed, 74 insertions(+)
+
+commit 7bd39cf5fcae23852cb6d73948a599afbf13091f
+Author: quan dev <cnc-quannh>
+Date:   Thu Dec 10 09:57:45 2026 +0700
+
+    test: kiem thu cho nhap CSV, viet truoc khi cai dat
+    
+    Sau khi viet kiem thu moi them khung rong csv_import.py, de do la
+    AssertionError chu khong phai ImportError: do vi ImportError thi chua
+    chung minh duoc kiem thu dang kiem dung dieu minh tuyen bo.
+    
+    5 failed, 1 passed. Bai xanh la test_xem_truoc_khong_ghi_co_so_du_lieu
+    - khung rong khong ghi gi nen no dung ngay tu dau, dong vai doi chung
+    duong cho cac bai con lai.
+    
+    Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+ so-thu-chi-clb/app/services/csv_import.py |  17 +++++
+ so-thu-chi-clb/tests/test_csv_import.py   | 103 ++++++++++++++++++++++++++++++
+ 2 files changed, 120 insertions(+)
+
+commit 13688303fb2ef4eca0d9c635d8dc1eb36362d2b1
+Author: quan dev <cnc-quannh>
+Date:   Thu Dec 10 09:59:16 2026 +0700
+
+    refactor: tach validate_member_fields ra khoi create_member
+    
+    Trang nhap CSV can kiem dinh mot dong de hien xem truoc, nhung xem truoc
+    thi khong duoc ghi co so du lieu. Neu khong tach, csv_import buoc phai
+    chep lai bo luat cua create_member - va hai ban sao se lech nhau ngay lan
+    doi luat dau tien.
+    
+    Khong doi hanh vi: create_member goi dung ham vua tach. 74 passed, khong
+    kiem thu cu nao do di.
+    
+    Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+ so-thu-chi-clb/app/services/members.py | 24 +++++++++++++++++++++---
+ 1 file changed, 21 insertions(+), 3 deletions(-)
+
+commit e16f41291349db38310e1f935acef612038810da
+Author: quan dev <cnc-quannh>
+Date:   Thu Dec 10 09:59:32 2026 +0700
+
+    feat: doc va phan loai tep CSV thanh vien
+    
+    parse_members_csv xep moi dong vao dung mot trong bon nhom cua dac ta:
+    them_moi, da_co, trung_trong_tep, loi. Doc het tep roi moi tra ve, khong
+    dung o dong loi dau tien - danh sach dau nam luon co vai dong ban, bat
+    sua roi tai lai ca tep chinh la viec tay chan ma chuc nang nay sinh ra
+    de bo di.
+    
+    Kiem dinh tung dong bang validate_member_fields vua tach, nen luat o day
+    luon khop voi trang them thanh vien thu cong.
+    
+    6 kiem thu cua tep nay chuyen tu do sang xanh; 79 passed.
+    
+    Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+ so-thu-chi-clb/app/services/csv_import.py | 100 ++++++++++++++++++++++++++++--
+ 1 file changed, 94 insertions(+), 6 deletions(-)
+
+commit 674634335247e7d72fcd5069817a6c9a571af77d
+Author: quan dev <cnc-quannh>
+Date:   Thu Dec 10 10:00:23 2026 +0700
+
+    test: kiem thu ba trang tai len / xem truoc / xac nhan
+    
+    Co mot bai canh bay dinh tuyen: route GET /members/{member_id} dang dung
+    truoc, neu them /members/import sau no thi FastAPI se khop member_id =
+    "import" va tra 404. test_trang_import_khong_bi_route_member_id_nuot
+    canh dung cho do.
+    
+    6 failed, 6 passed.
+    
+    Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+ so-thu-chi-clb/tests/test_csv_import.py | 62 +++++++++++++++++++++++++++++++++
+ 1 file changed, 62 insertions(+)
+
+commit 6bc3a0a951707ec60e370507a05c1190a12e5093
+Author: quan dev <cnc-quannh>
+Date:   Thu Dec 10 10:01:00 2026 +0700
+
+    feat: ba trang tai len, xem truoc va xac nhan nhap CSV
+    
+    Dat ba route TRUOC @router.get("/{member_id}"). Neu dat sau, FastAPI
+    khop /members/import vao route chi tiet voi member_id = "import" va tra
+    404 - lo i am, vi trang van ton tai trong ma nguon.
+    
+    Trang xac nhan doc lai tep tu dau thay vi tin vao ban xem truoc: so co
+    the doi giua luc bam xem truoc va luc bam xac nhan, va xem truoc cu thi
+    khong con dung nua.
+    
+    Khong luu tep len dia: doc trong bo nho roi bo, dung nhu dac ta.
+    
+    85 passed.
+    
+    Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+ so-thu-chi-clb/app/routes/members.py               | 64 +++++++++++++++++++++-
+ so-thu-chi-clb/app/templates/members/import.html   | 21 +++++++
+ .../app/templates/members/import_preview.html      | 43 +++++++++++++++
+ so-thu-chi-clb/app/templates/members/list.html     |  3 +-
+ 4 files changed, 129 insertions(+), 2 deletions(-)
+
+commit 636a6f53b6d0914287c0c132a2b3cd127638ae4d
+Author: quan dev <cnc-quannh>
+Date:   Thu Dec 10 10:02:32 2026 +0700
+
+    docs: bao cao quay lui, ban ghi phien va khai bao AI cho bai 4.2
+    
+    Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+ so-thu-chi-clb/bang-chung/4.2/00-khai-bao-ai.md    |  50 +++++++++
+ so-thu-chi-clb/bang-chung/4.2/02-quay-lui.md       | 115 ++++++++++++++++++++
+ so-thu-chi-clb/bang-chung/4.2/90-phien-lam-viec.md | 119 +++++++++++++++++++++
+ 3 files changed, 284 insertions(+)
