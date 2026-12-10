@@ -1,0 +1,124 @@
+Ket qua moi lan chay, theo dung thu tu da chay.
+Duong dan tinh tu thu muc so-thu-chi-clb/.
+Ban va cua dot bien luu NGOAI kho, khong commit.
+
+===== Trang thai sach truoc khi bat dau =====
+$ git status --short -- app tests
+(khong in ra dong nao: app/ va tests/ sach)
+
+===== Kiem thu 1: truoc dot bien =====
+$ pytest tests/test_reports.py::test_monthly_report_page
+.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10
+
+1 passed, 1 warning in 0.08s
+===== Kiem thu 1: dot bien (git diff -- app) =====
+--- a/so-thu-chi-clb/app/routes/reports.py
++++ b/so-thu-chi-clb/app/routes/reports.py
+@@ -27,7 +27,7 @@ def report_monthly(
+     user: User = Depends(get_current_user),
+     conn: sqlite3.Connection = Depends(get_db),
+ ):
+-    require_role(user, ROLE_TREASURER)
++    require_role(user, "khong-ton-tai-vai-tro")
+     resolved = _resolve_month(request, month)
+     if resolved is None:
+         return RedirectResponse("/reports/monthly", status_code=303)
+
+===== Kiem thu 1: duoi dot bien =====
+$ pytest tests/test_reports.py::test_monthly_report_page
+.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10
+
+1 passed, 1 warning in 0.07s
+
+===== Kiem thu 1: khoi phuc =====
+$ git restore app/routes/reports.py
+$ git status --short -- app
+(trong: app/ da ve nguyen trang)
+$ git diff --stat -- app
+(trong: khong con khac biet nao)
+
+===== Kiem thu 2: truoc dot bien =====
+$ pytest tests/test_expenses.py::test_member_cannot_cancel_expense
+.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10
+
+1 passed, 1 warning in 0.05s
+
+===== Kiem thu 2: dot bien (git diff -- app) =====
+--- a/so-thu-chi-clb/app/routes/expenses.py
++++ b/so-thu-chi-clb/app/routes/expenses.py
+@@ -89,7 +89,7 @@ def expense_cancel(
+     user: User = Depends(get_current_user),
+     conn: sqlite3.Connection = Depends(get_db),
+ ):
+-    require_role(user, ROLE_TREASURER)
++    pass  # DOT BIEN: bo require_role(user, ROLE_TREASURER)
+     try:
+         get_expense(conn, expense_id)
+     except LedgerError as exc:
+
+===== Kiem thu 2: duoi dot bien =====
+$ pytest tests/test_expenses.py::test_member_cannot_cancel_expense
+.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10
+
+1 passed, 1 warning in 0.04s
+
+===== Kiem thu 2: khoi phuc =====
+$ git restore app/routes/expenses.py
+$ git status --short -- app
+(trong: app/ da ve nguyen trang)
+$ git diff --stat -- app
+(trong: khong con khac biet nao)
+
+===== Kiem thu 1 viet lai, duoi dot bien =====
+$ git apply ../dot-bien-1.patch   (ban va luu ngoai kho)
+$ pytest tests/test_reports.py::test_monthly_report_page
+        response = treasurer_client.get("/reports/monthly", params={"month": "2026-03"})
+>       assert response.status_code == 200
+E       assert 403 == 200
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+
+tests/test_reports.py:13: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10
+
+=========================== short test summary info ============================
+FAILED tests/test_reports.py::test_monthly_report_page - assert 403 == 200
+1 failed, 1 warning in 0.06s
+
+===== Kiem thu 1 viet lai: khoi phuc =====
+$ git restore app/routes/reports.py
+$ git status --short -- app
+(trong)
+
+===== Kiem thu 2 viet lai, duoi dot bien =====
+$ git apply ../dot-bien-2.patch
+$ pytest tests/test_expenses.py::test_member_cannot_cancel_expense
+        response = member_client.post(f"/expenses/{expense.id}/cancel", follow_redirects=False)
+>       assert response.status_code == 403
+E       assert 303 == 403
+E        +  where 303 = <Response [303 See Other]>.status_code
+
+tests/test_expenses.py:68: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10
+
+=========================== short test summary info ============================
+FAILED tests/test_expenses.py::test_member_cannot_cancel_expense - assert 303...
+1 failed, 1 warning in 0.06s
+
+===== Kiem thu 2 viet lai: khoi phuc =====
+$ git restore app/routes/expenses.py
+$ git status --short -- app
+(trong)
+$ git diff --stat -- app
+(trong: app/ khong con thay doi nao)
+
+===== Kiem thu 1 viet lai, ma nguon goc =====
+$ pytest tests/test_reports.py::test_monthly_report_page
+
+1 passed, 1 warning in 0.07s
+
+===== Kiem thu 2 viet lai, ma nguon goc =====
+$ pytest tests/test_expenses.py::test_member_cannot_cancel_expense
+
+1 passed, 1 warning in 0.04s
