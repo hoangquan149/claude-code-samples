@@ -1,0 +1,31 @@
+f357bbe docs: khai bao AI va ghi chu ba phieu cho bai 3.1
+ so-thu-chi-clb/bang-chung/3.1/00-khai-bao-ai.md | 47 +++++++++++++++
+ so-thu-chi-clb/bang-chung/3.1/01-ghi-chu.md     | 76 +++++++++++++++++++++++++
+ 2 files changed, 123 insertions(+)
+f4343a7 chore: luu ket qua chay toan bo kiem thu sau ba ban sua (82 passed)
+ so-thu-chi-clb/bang-chung/3.1/06-ket-qua-cuoi.txt | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+80e6861 fix: ISSUE-003 tim thanh vien khong con phan biet hoa thuong
+ so-thu-chi-clb/app/services/members.py | 16 +++++++++++++---
+ 1 file changed, 13 insertions(+), 3 deletions(-)
+b693690 fix: ISSUE-002 bao cao thang khong con bo giao dich ngay cuoi thang
+ so-thu-chi-clb/app/services/reports.py | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+28d9e9a fix: ISSUE-001 khoan chi da huy khong con lam giam so du quy
+ so-thu-chi-clb/app/services/reports.py | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+cbec62e test: tai hien ISSUE-003 tim thanh vien phan biet hoa thuong
+ so-thu-chi-clb/bang-chung/3.1/05-issue-003-do.txt | 72 +++++++++++++++++++++++
+ so-thu-chi-clb/tests/test_issue_003.py            | 61 +++++++++++++++++++
+ 2 files changed, 133 insertions(+)
+2bf7dbd test: tai hien ISSUE-002 bao cao thang bo giao dich ngay cuoi thang
+ so-thu-chi-clb/bang-chung/3.1/04-issue-002-do.txt | 67 ++++++++++++++++++++
+ so-thu-chi-clb/tests/test_issue_002.py            | 75 +++++++++++++++++++++++
+ 2 files changed, 142 insertions(+)
+46dd325 test: tai hien ISSUE-001 so du quy khong cong lai khoan chi da huy
+ so-thu-chi-clb/bang-chung/3.1/03-issue-001-do.txt | 47 +++++++++++++++++
+ so-thu-chi-clb/tests/test_issue_001.py            | 62 +++++++++++++++++++++++
+ 2 files changed, 109 insertions(+)
+55462b8 chore: luu ket qua kiem thu ban dau truoc khi sua (73 passed)
+ so-thu-chi-clb/bang-chung/3.1/02-ban-dau.txt | 9 +++++++++
+ 1 file changed, 9 insertions(+)

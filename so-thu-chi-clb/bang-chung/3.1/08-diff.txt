@@ -1,0 +1,140 @@
+# 08-diff.txt — bài 3.1
+
+Diff đầy đủ `git diff main...HEAD -- app tests` dài 12.437 ký tự, quá mức 8.000 đề cho
+phép. Tệp này giữ NGUYÊN VĂN toàn bộ phần sửa mã nguồn (phần quan trọng nhất), và với ba
+tệp kiểm thử mới thì trích các dòng `def test_` và `assert` — phần chứng minh kiểm thử
+kiểm đúng điều phiếu mô tả. Ba tệp kiểm thử là tệp MỚI THÊM, không có dòng nào bị xóa.
+
+Bản đầy đủ xem tại nhánh bai-3-1: so-thu-chi-clb/tests/test_issue_00{1,2,3}.py
+
+================================================================================
+PHẦN 1 — BẢN SỬA MÃ NGUỒN (nguyên văn, đầy đủ)
+================================================================================
+diff --git a/so-thu-chi-clb/app/services/members.py b/so-thu-chi-clb/app/services/members.py
+index 4e8ff71..9d2ccd7 100644
+--- a/so-thu-chi-clb/app/services/members.py
++++ b/so-thu-chi-clb/app/services/members.py
+@@ -29,12 +29,22 @@ def get_member(conn: sqlite3.Connection, member_id: int) -> Member | None:
+ 
+ 
+ def search_members(conn: sqlite3.Connection, query: str) -> list[Member]:
+-    """Find members whose name or student code contains the query text."""
+-    query = query.strip()
++    """Find members whose name or student code contains the query text.
++
++    The match ignores letter case (ISSUE-003): phone keyboards default to lower
++    case, so "nguyen" must find the same people as "Nguyen", and "sv2023001"
++    must find SV2023001, which create_member stores upper-cased. Accents still
++    have to match - stripping them is a separate change, not asked for here.
++    """
++    query = query.strip().lower()
+     members = list_members(conn)
+     if not query:
+         return members
+-    return [m for m in members if query in m.full_name or query in m.student_code]
++    return [
++        m
++        for m in members
++        if query in m.full_name.lower() or query in m.student_code.lower()
++    ]
+ 
+ 
+ def count_active_members(conn: sqlite3.Connection) -> int:
+diff --git a/so-thu-chi-clb/app/services/reports.py b/so-thu-chi-clb/app/services/reports.py
+index acafe00..e4a2910 100644
+--- a/so-thu-chi-clb/app/services/reports.py
++++ b/so-thu-chi-clb/app/services/reports.py
+@@ -5,6 +5,7 @@ import sqlite3
+ from app.dates import current_month_key, month_key, month_range, parse_month
+ from app.models import EXPENSE_ACTIVE, INCOME_DUES, Expense, Income, Member
+ from app.money import round_vnd
++from app.services.ledger import total_active_expenses
+ from app.services.members import count_active_members, count_members_in_period
+ 
+ 
+@@ -14,13 +15,22 @@ def total_income(conn: sqlite3.Connection) -> int:
+ 
+ 
+ def fund_balance(conn: sqlite3.Connection) -> int:
+-    """Money currently in the fund: every income minus every expense."""
+-    spent = conn.execute("SELECT COALESCE(SUM(amount), 0) AS total FROM expenses").fetchone()
+-    return total_income(conn) - spent["total"]
++    """Money currently in the fund: every income minus every expense still in force.
++
++    A cancelled expense is not money spent, so it must not lower the balance
++    (ISSUE-001). The expenses page and monthly_report already leave cancelled
++    entries out; this reuses the same helper so the three cannot drift apart.
++    """
++    return total_income(conn) - total_active_expenses(conn)
+ 
+ 
+ def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
+-    """Income and expense figures for one calendar month."""
++    """Income and expense figures for one calendar month.
++
++    month_range returns the real last day of the month, so both date ranges
++    below are inclusive at the end. Using "< end" dropped every entry dated on
++    the last day of the month (ISSUE-002).
++    """
+     first_day, last_day = month_range(year, month)
+     start, end = first_day.isoformat(), last_day.isoformat()
+ 
+@@ -30,7 +40,7 @@ def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
+             """
+             SELECT i.*, m.full_name AS member_name
+             FROM incomes i LEFT JOIN members m ON m.id = i.member_id
+-            WHERE i.received_on >= ? AND i.received_on < ?
++            WHERE i.received_on >= ? AND i.received_on <= ?
+             ORDER BY i.received_on, i.id
+             """,
+             (start, end),
+@@ -41,7 +51,7 @@ def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
+         for row in conn.execute(
+             """
+             SELECT * FROM expenses
+-            WHERE status = ? AND spent_on >= ? AND spent_on < ?
++            WHERE status = ? AND spent_on >= ? AND spent_on <= ?
+             ORDER BY spent_on, id
+             """,
+             (EXPENSE_ACTIVE, start, end),
+
+================================================================================
+PHẦN 2 — KIỂM THỬ MỚI (trích dòng def test_ và assert)
+================================================================================
+
+--- so-thu-chi-clb/tests/test_issue_001.py (tệp mới,       62 dòng) ---
+  11:def test_cancelled_expense_is_added_back_to_fund_balance(conn, make_member, pay_dues):
+  17:    assert balance_before == 500_000
+  30:    assert fund_balance(conn) == balance_before - 100_000
+  36:    assert fund_balance(conn) == balance_before
+  39:def test_khoan_chi_page_total_stays_correct(conn):
+  62:    assert ledger.total_active_expenses(conn) == 70_000
+
+--- so-thu-chi-clb/tests/test_issue_002.py (tệp mới,       75 dòng) ---
+  12:def test_income_on_last_day_of_month_is_in_report(conn, make_member, pay_dues):
+  22:    assert "2026-10-15" in [i.received_on for i in report["incomes"]]
+  25:    assert "2026-10-31" in [i.received_on for i in report["incomes"]]
+  29:    assert report["total_income"] == 800_000
+  32:def test_expense_on_last_day_of_month_is_in_report(conn):
+  54:    assert "2026-10-20" in [e.spent_on for e in report["expenses"]]
+  56:    assert "2026-10-31" in [e.spent_on for e in report["expenses"]]
+  57:    assert report["total_expense"] == 320_000
+  60:def test_cancelled_expense_still_excluded_from_report(conn):
+  74:    assert report["total_expense"] == 0
+  75:    assert report["expenses"] == []
+
+--- so-thu-chi-clb/tests/test_issue_003.py (tệp mới,       61 dòng) ---
+  10:def _ma_sv(members):
+  14:def test_search_is_case_insensitive_for_name(conn, make_member):
+  22:    assert "SV2023001" in _ma_sv(search_members(conn, "An"))
+  26:    assert "SV2023001" in ket_qua
+  28:    assert "SV2023002" in ket_qua
+  29:    assert "SV2023003" in ket_qua
+  32:def test_search_finds_family_name_typed_in_lowercase(conn, make_member):
+  39:    assert ket_qua == ["SV2023001"]
+  42:def test_search_by_student_code_is_case_insensitive(conn, make_member):
+  46:    assert _ma_sv(search_members(conn, "SV2023001")) == ["SV2023001"]
+  49:    assert _ma_sv(search_members(conn, "sv2023001")) == ["SV2023001"]
+  52:def test_search_with_no_match_returns_empty(conn, make_member):
+  59:    assert search_members(conn, "Trần Quốc Toản") == []
+  61:    assert _ma_sv(search_members(conn, "Nguyễn")) == ["SV2023001"]
