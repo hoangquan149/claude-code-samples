@@ -1,0 +1,72 @@
+FFF.                                                                     [100%]
+=================================== FAILURES ===================================
+___________________ test_search_is_case_insensitive_for_name ___________________
+
+conn = <sqlite3.Connection object at 0x11051df30>
+make_member = <function make_member.<locals>._make at 0x1104b8fe0>
+
+    def test_search_is_case_insensitive_for_name(conn, make_member):
+        make_member("Nguyễn Văn An", student_code="SV2023001")
+        # Ba cái tên phiếu nói "ra nhầm": đều chứa "an" chữ thường thật.
+        make_member("Trần Thanh Hương", student_code="SV2023002")
+        make_member("Phạm Thu Trang", student_code="SV2023003")
+    
+        # Đối chứng dương: gõ đúng hoa thường thì hiện đã ra.
+        # Bản sửa không được làm hỏng trường hợp đang chạy được.
+        assert "SV2023001" in _ma_sv(search_members(conn, "An"))
+    
+        # DÒNG TÁI HIỆN LỖI: gõ chữ thường trên điện thoại thì phải ra cùng người đó.
+        ket_qua = _ma_sv(search_members(conn, "an"))
+>       assert "SV2023001" in ket_qua
+E       AssertionError: assert 'SV2023001' in ['SV2023003', 'SV2023002']
+
+tests/test_issue_003.py:26: AssertionError
+_______________ test_search_finds_family_name_typed_in_lowercase _______________
+
+conn = <sqlite3.Connection object at 0x11051ea70>
+make_member = <function make_member.<locals>._make at 0x1105a6de0>
+
+    def test_search_finds_family_name_typed_in_lowercase(conn, make_member):
+        make_member("Nguyễn Văn An", student_code="SV2023001")
+        make_member("Trần Thanh Hương", student_code="SV2023002")
+    
+        ket_qua = _ma_sv(search_members(conn, "nguyễn"))
+    
+        # DÒNG TÁI HIỆN LỖI: phiếu nói gõ "nguyễn" báo không tìm thấy ai.
+>       assert ket_qua == ["SV2023001"]
+E       AssertionError: assert [] == ['SV2023001']
+E         
+E         Right contains one more item: 'SV2023001'
+E         Use -v to get more diff
+
+tests/test_issue_003.py:39: AssertionError
+_______________ test_search_by_student_code_is_case_insensitive ________________
+
+conn = <sqlite3.Connection object at 0x11051f100>
+make_member = <function make_member.<locals>._make at 0x1105582c0>
+
+    def test_search_by_student_code_is_case_insensitive(conn, make_member):
+        make_member("Nguyễn Văn An", student_code="SV2023001")
+    
+        # Đối chứng dương: gõ đúng chữ hoa thì hiện đã ra.
+        assert _ma_sv(search_members(conn, "SV2023001")) == ["SV2023001"]
+    
+        # DÒNG TÁI HIỆN LỖI: mã lưu dạng chữ hoa, người dùng gõ chữ thường.
+>       assert _ma_sv(search_members(conn, "sv2023001")) == ["SV2023001"]
+E       AssertionError: assert [] == ['SV2023001']
+E         
+E         Right contains one more item: 'SV2023001'
+E         Use -v to get more diff
+
+tests/test_issue_003.py:49: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10
+  /Users/quannh/Workspace/claude-code-samples/so-thu-chi-clb/.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_issue_003.py::test_search_is_case_insensitive_for_name - As...
+FAILED tests/test_issue_003.py::test_search_finds_family_name_typed_in_lowercase
+FAILED tests/test_issue_003.py::test_search_by_student_code_is_case_insensitive
+3 failed, 1 passed, 1 warning in 0.10s
