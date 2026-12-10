@@ -12,19 +12,29 @@ def _ma_sv(members):
 
 
 def test_search_is_case_insensitive_for_name(conn, make_member):
+    """Đúng ba cái tên phiếu nêu đích danh ở mục "Kết quả mong đợi".
+
+    Sửa ở bài 4.1, mục 8: bản cũ thay hai trong ba tên của phiếu bằng
+    "Phạm Thu Trang" và giữ "Trần Thanh Hương" — hai cái tên có "an" CHỮ
+    THƯỜNG, tức là trường hợp vốn đã chạy đúng từ đầu. Làm vậy là tự hạ độ
+    khó: kiểm thử không còn bám vào điều phiếu thật sự mô tả.
+
+    Cả ba tên dưới đây đều có chữ A HOA ở đúng chỗ ("Văn An", "An Khánh",
+    "Phương Anh"), nên gõ "an" chữ thường đều trượt trước khi sửa.
+    """
     make_member("Nguyễn Văn An", student_code="SV2023001")
-    # Ba cái tên phiếu nói "ra nhầm": đều chứa "an" chữ thường thật.
-    make_member("Trần Thanh Hương", student_code="SV2023002")
-    make_member("Phạm Thu Trang", student_code="SV2023003")
+    make_member("An Khánh Linh", student_code="SV2023002")
+    make_member("Ngô Phương Anh", student_code="SV2023003")
+    # Người có "an" chữ thường sẵn trong tên ("Thanh"): vốn đã tìm ra được.
+    make_member("Trần Thanh Hương", student_code="SV2023004")
 
-    # Đối chứng dương: gõ đúng hoa thường thì hiện đã ra.
-    # Bản sửa không được làm hỏng trường hợp đang chạy được.
-    assert "SV2023001" in _ma_sv(search_members(conn, "An"))
-
-    # DÒNG TÁI HIỆN LỖI: gõ chữ thường trên điện thoại thì phải ra cùng người đó.
     ket_qua = _ma_sv(search_members(conn, "an"))
+
+    # Đối chứng dương: trường hợp vốn đã chạy đúng, bản sửa không được phá.
+    assert "SV2023004" in ket_qua
+
+    # DÒNG TÁI HIỆN LỖI: cả ba tên phiếu nêu phải ra khi gõ chữ thường.
     assert "SV2023001" in ket_qua
-    # Ba người kia vẫn phải còn: bản sửa là nới rộng, không phải thu hẹp.
     assert "SV2023002" in ket_qua
     assert "SV2023003" in ket_qua
 
