@@ -25,7 +25,12 @@ def fund_balance(conn: sqlite3.Connection) -> int:
 
 
 def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
-    """Income and expense figures for one calendar month."""
+    """Income and expense figures for one calendar month.
+
+    month_range returns the real last day of the month, so both date ranges
+    below are inclusive at the end. Using "< end" dropped every entry dated on
+    the last day of the month (ISSUE-002).
+    """
     first_day, last_day = month_range(year, month)
     start, end = first_day.isoformat(), last_day.isoformat()
 
@@ -35,7 +40,7 @@ def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
             """
             SELECT i.*, m.full_name AS member_name
             FROM incomes i LEFT JOIN members m ON m.id = i.member_id
-            WHERE i.received_on >= ? AND i.received_on < ?
+            WHERE i.received_on >= ? AND i.received_on <= ?
             ORDER BY i.received_on, i.id
             """,
             (start, end),
@@ -46,7 +51,7 @@ def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
         for row in conn.execute(
             """
             SELECT * FROM expenses
-            WHERE status = ? AND spent_on >= ? AND spent_on < ?
+            WHERE status = ? AND spent_on >= ? AND spent_on <= ?
             ORDER BY spent_on, id
             """,
             (EXPENSE_ACTIVE, start, end),
