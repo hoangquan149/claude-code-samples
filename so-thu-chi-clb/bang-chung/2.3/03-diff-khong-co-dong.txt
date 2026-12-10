@@ -1,0 +1,38 @@
+# Phiên A — CLAUDE.md KHÔNG có dòng quy ước tiền
+# git diff -- app tests  (CLAUDE.md bị sửa riêng cho thí nghiệm, không tính vào đây)
+
+diff --git a/so-thu-chi-clb/app/services/reports.py b/so-thu-chi-clb/app/services/reports.py
+index acafe00..f787c9e 100644
+--- a/so-thu-chi-clb/app/services/reports.py
++++ b/so-thu-chi-clb/app/services/reports.py
+@@ -59,6 +59,9 @@ def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
+     members_in_month = count_members_in_period(conn, start, end)
+     average_per_member = round_vnd(income_total // members_in_month) if members_in_month else 0
+ 
++    days_in_month = last_day.day
++    average_expense_per_day = round_vnd(expense_total // days_in_month)
++
+     return {
+         "month": month_key(year, month),
+         "first_day": first_day,
+@@ -73,6 +76,8 @@ def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
+         "by_category": sorted(by_category.items(), key=lambda item: -item[1]),
+         "members_in_month": members_in_month,
+         "average_per_member": average_per_member,
++        "days_in_month": days_in_month,
++        "average_expense_per_day": average_expense_per_day,
+     }
+ 
+ 
+diff --git a/so-thu-chi-clb/app/templates/reports/monthly.html b/so-thu-chi-clb/app/templates/reports/monthly.html
+index b2cbb73..51afb12 100644
+--- a/so-thu-chi-clb/app/templates/reports/monthly.html
++++ b/so-thu-chi-clb/app/templates/reports/monthly.html
+@@ -22,6 +22,7 @@
+     <li>Quỹ tháng: {{ report.total_dues | vnd }}; ủng hộ: {{ report.total_donations | vnd }}.</li>
+     <li>Số thành viên trong tháng: {{ report.members_in_month }}.</li>
+     <li>Thu bình quân mỗi thành viên: khoảng {{ report.average_per_member | vnd }}.</li>
++    <li>Chi bình quân mỗi ngày: khoảng {{ report.average_expense_per_day | vnd }} ({{ report.days_in_month }} ngày).</li>
+     <li>Chênh lệch thu chi, làm tròn: {{ report.net | vnd_rounded }}.</li>
+   </ul>
+ </section>

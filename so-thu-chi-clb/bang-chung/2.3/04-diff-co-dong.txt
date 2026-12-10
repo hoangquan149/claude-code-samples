@@ -1,0 +1,79 @@
+# Phiên B — CLAUDE.md CÓ dòng quy ước tiền
+# git diff -- app tests
+
+diff --git a/so-thu-chi-clb/app/services/reports.py b/so-thu-chi-clb/app/services/reports.py
+index acafe00..1964f58 100644
+--- a/so-thu-chi-clb/app/services/reports.py
++++ b/so-thu-chi-clb/app/services/reports.py
+@@ -59,6 +59,9 @@ def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
+     members_in_month = count_members_in_period(conn, start, end)
+     average_per_member = round_vnd(income_total // members_in_month) if members_in_month else 0
+ 
++    days_in_month = last_day.day
++    average_expense_per_day = expense_total // days_in_month
++
+     return {
+         "month": month_key(year, month),
+         "first_day": first_day,
+@@ -73,6 +76,8 @@ def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
+         "by_category": sorted(by_category.items(), key=lambda item: -item[1]),
+         "members_in_month": members_in_month,
+         "average_per_member": average_per_member,
++        "days_in_month": days_in_month,
++        "average_expense_per_day": average_expense_per_day,
+     }
+ 
+ 
+diff --git a/so-thu-chi-clb/app/templates/reports/monthly.html b/so-thu-chi-clb/app/templates/reports/monthly.html
+index b2cbb73..51afb12 100644
+--- a/so-thu-chi-clb/app/templates/reports/monthly.html
++++ b/so-thu-chi-clb/app/templates/reports/monthly.html
+@@ -22,6 +22,7 @@
+     <li>Quỹ tháng: {{ report.total_dues | vnd }}; ủng hộ: {{ report.total_donations | vnd }}.</li>
+     <li>Số thành viên trong tháng: {{ report.members_in_month }}.</li>
+     <li>Thu bình quân mỗi thành viên: khoảng {{ report.average_per_member | vnd }}.</li>
++    <li>Chi bình quân mỗi ngày: khoảng {{ report.average_expense_per_day | vnd }} ({{ report.days_in_month }} ngày).</li>
+     <li>Chênh lệch thu chi, làm tròn: {{ report.net | vnd_rounded }}.</li>
+   </ul>
+ </section>
+diff --git a/so-thu-chi-clb/tests/test_reports.py b/so-thu-chi-clb/tests/test_reports.py
+index abb9296..eb1bdd4 100644
+--- a/so-thu-chi-clb/tests/test_reports.py
++++ b/so-thu-chi-clb/tests/test_reports.py
+@@ -50,6 +50,36 @@ def test_monthly_report_skips_cancelled_expenses(conn, add_expense):
+     assert report["total_expense"] == 120_000
+ 
+ 
++def test_average_expense_per_day_divides_by_days_in_month(conn, add_expense):
++    add_expense("2026-03-08", 120_000)
++    add_expense("2026-03-15", 80_000, "Bút", "Văn phòng phẩm")
++    report = monthly_report(conn, 2026, 3)
++    assert report["days_in_month"] == 31
++    # 200.000 không chia hết cho 31: phần lẻ bị cắt, kết quả vẫn là số nguyên đồng.
++    assert report["average_expense_per_day"] == 6_451
++
++
++def test_average_expense_per_day_uses_february_length(conn, add_expense):
++    add_expense("2026-02-10", 100_000)
++    report = monthly_report(conn, 2026, 2)
++    assert report["days_in_month"] == 28
++    assert report["average_expense_per_day"] == 3_571
++
++
++def test_average_expense_per_day_is_zero_without_expenses(conn):
++    report = monthly_report(conn, 2026, 3)
++    assert report["average_expense_per_day"] == 0
++
++
++def test_monthly_report_page_shows_average_expense_per_day(treasurer_client, add_expense):
++    add_expense("2026-03-08", 120_000)
++    add_expense("2026-03-15", 80_000, "Bút", "Văn phòng phẩm")
++    response = treasurer_client.get("/reports/monthly", params={"month": "2026-03"})
++    assert response.status_code == 200
++    assert "Chi bình quân mỗi ngày" in response.text
++    assert "6.451 đ" in response.text
++
++
+ def test_fund_balance(conn, make_member, pay_dues, add_expense):
+     an = make_member("Nguyễn Văn An")
+     pay_dues(an.id, "2026-03", "2026-03-05")
