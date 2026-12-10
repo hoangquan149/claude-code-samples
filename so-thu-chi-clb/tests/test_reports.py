@@ -3,8 +3,15 @@ from app.services.reports import fund_balance, monthly_report, unpaid_members
 
 
 def test_monthly_report_page(treasurer_client):
+    """Thu quy mo duoc trang Bao cao thang va trang that su hien ra.
+
+    Ban cu chi co "assert response is not None". TestClient khong bao gio tra
+    ve None, nen phep so do xanh ca khi trang tra 403 hay 500. Ban nay kiem
+    dung hai dieu ten kiem thu hua: vao duoc (200) va dung thang duoc yeu cau.
+    """
     response = treasurer_client.get("/reports/monthly", params={"month": "2026-03"})
-    assert response is not None
+    assert response.status_code == 200
+    assert "Báo cáo tháng 2026-03" in response.text
 
 
 def test_member_cannot_see_monthly_report(member_client):

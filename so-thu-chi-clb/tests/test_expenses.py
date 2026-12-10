@@ -55,10 +55,18 @@ def test_treasurer_cancels_expense(treasurer_client, add_expense, conn):
     assert cancelled.cancel_note == "Nhập nhầm"
 
 
-def test_member_cannot_cancel_expense(member_client, add_expense):
+def test_member_cannot_cancel_expense(member_client, conn, add_expense):
+    """Thanh vien thuong bi tu choi, va khoan chi van con hieu luc.
+
+    Ban cu chi co "assert response.status_code != 200". Huy thanh cong thi
+    route tra ve 303, ma 303 cung khac 200, nen phep so do van xanh ngay ca
+    khi thanh vien huy duoc that. Ban nay doi dung ma 403, va quan trong hon
+    la kiem lai trang thai khoan chi: dieu ten kiem thu thuc su hua.
+    """
     expense = add_expense("2026-03-10", 120_000)
     response = member_client.post(f"/expenses/{expense.id}/cancel", follow_redirects=False)
-    assert response.status_code != 200
+    assert response.status_code == 403
+    assert get_expense(conn, expense.id).status == "active"
 
 
 def test_cancel_twice_is_rejected(conn, add_expense):
