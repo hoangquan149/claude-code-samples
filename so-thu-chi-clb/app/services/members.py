@@ -2,6 +2,7 @@
 
 import re
 import sqlite3
+from datetime import date
 
 from app.dates import parse_iso_date, today
 from app.models import INCOME_DUES, MEMBER_ACTIVE, MEMBER_LEFT, Member
@@ -56,9 +57,17 @@ def count_members_in_period(conn: sqlite3.Connection, first_day: str, last_day: 
     return row["n"]
 
 
-def create_member(
-    conn: sqlite3.Connection, full_name: str, student_code: str, joined_on: str
-) -> Member:
+def validate_member_fields(
+    full_name: str, student_code: str, joined_on: str
+) -> tuple[str, str, date]:
+    """Chuẩn hóa và kiểm định ba trường của một thành viên.
+
+    Tách ra khỏi create_member để trang nhập CSV kiểm định được một dòng mà
+    không phải ghi cơ sở dữ liệu, và không phải chép lại bộ luật. Luật đổi ở
+    đây thì cả hai đường vào đổi theo.
+
+    Ném MemberError nếu sai. Không kiểm trùng mã: việc đó cần kết nối.
+    """
     full_name = " ".join(full_name.split())
     student_code = student_code.strip().upper()
     if len(full_name) < 2:
@@ -71,6 +80,15 @@ def create_member(
         raise MemberError(str(exc)) from exc
     if joined > today():
         raise MemberError("Ngày tham gia không được ở tương lai.")
+    return full_name, student_code, joined
+
+
+def create_member(
+    conn: sqlite3.Connection, full_name: str, student_code: str, joined_on: str
+) -> Member:
+    full_name, student_code, joined = validate_member_fields(
+        full_name, student_code, joined_on
+    )
 
     existing = conn.execute(
         "SELECT id FROM members WHERE student_code = ?", (student_code,)
