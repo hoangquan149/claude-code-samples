@@ -18,8 +18,13 @@ def fund_balance(conn: sqlite3.Connection) -> int:
     """Money currently in the fund: every income minus every expense still in force.
 
     A cancelled expense is not money spent, so it must not lower the balance
-    (ISSUE-001). The expenses page and monthly_report already leave cancelled
-    entries out; this reuses the same helper so the three cannot drift apart.
+    (ISSUE-001). This shares total_active_expenses with the expenses page, so
+    those two cannot drift apart.
+
+    monthly_report does NOT share it: it needs a date range, which
+    total_active_expenses does not take, so it keeps its own query and its own
+    copy of the "status = EXPENSE_ACTIVE" rule (see the expense query below).
+    Change that rule and you must change it in both places.
     """
     return total_income(conn) - total_active_expenses(conn)
 
