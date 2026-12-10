@@ -1,3 +1,12 @@
+f853a0b docs: bao cao ra soat bai 3.1 theo bang kiem chin muc
+ so-thu-chi-clb/bang-chung/4.1/00-khai-bao-ai.md    |  46 +++++++
+ so-thu-chi-clb/bang-chung/4.1/01-ra-soat.md        | 137 ++++++++++++++++++++
+ so-thu-chi-clb/bang-chung/4.1/02-diff-bai-3-1.txt  | 138 +++++++++++++++++++++
+ so-thu-chi-clb/bang-chung/4.1/03-git-log.txt       |   9 ++
+ so-thu-chi-clb/bang-chung/4.1/04-diff-sua.txt      | 116 +++++++++++++++++
+ .../bang-chung/4.1/05-ket-qua-kiem-thu.txt         |   9 ++
+ so-thu-chi-clb/bang-chung/4.1/90-phien-ra-soat.md  |  71 +++++++++++
+ 7 files changed, 526 insertions(+)
 82148d6 test: ISSUE-003 bam dung ba cai ten phieu neu dich danh
  so-thu-chi-clb/tests/test_issue_003.py | 28 +++++++++++++++++++---------
  1 file changed, 19 insertions(+), 9 deletions(-)
