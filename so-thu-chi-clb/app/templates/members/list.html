@@ -3,7 +3,8 @@
 {% block content %}
 <div class="page-head">
   <h1>Thành viên</h1>
-  {% if user.is_treasurer %}<a class="button" href="/members/new">Thêm thành viên</a>{% endif %}
+  {% if user.is_treasurer %}<a class="button" href="/members/new">Thêm thành viên</a>
+  <a class="button" href="/members/import">Nhập từ CSV</a>{% endif %}
 </div>
 
 <form method="get" action="/members" class="search">

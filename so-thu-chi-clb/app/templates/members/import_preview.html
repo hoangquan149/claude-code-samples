@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Xem trước danh sách nhập{% endblock %}
+{% block content %}
+{% set them_moi = rows | selectattr("nhom", "equalto", "them_moi") | list %}
+<section class="card">
+  <h1>Xem trước danh sách nhập</h1>
+  <p>
+    Sẽ thêm <strong>{{ them_moi | length }}</strong> thành viên
+    trong tổng số {{ rows | length }} dòng của tệp.
+    Các dòng còn lại được bỏ qua, không ai bị sửa hay xóa.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Dòng</th><th>Họ tên</th><th>Mã sinh viên</th><th>Ngày tham gia</th><th>Kết quả</th></tr>
+    </thead>
+    <tbody>
+      {% for dong in rows %}
+      <tr>
+        <td>{{ dong.so_dong }}</td>
+        <td>{{ dong.ho_ten }}</td>
+        <td>{{ dong.ma_sinh_vien }}</td>
+        <td>{{ dong.ngay_tham_gia }}</td>
+        <td>
+          {% if dong.nhom == "them_moi" %}Sẽ thêm
+          {% elif dong.nhom == "da_co" %}Đã có — bỏ qua
+          {% elif dong.nhom == "trung_trong_tep" %}Trùng trong tệp — bỏ qua
+          {% else %}Lỗi — bỏ qua
+          {% endif %}
+          {% if dong.ly_do %}<br><small>{{ dong.ly_do }}</small>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/members/import/confirm">
+    <input type="hidden" name="noi_dung" value="{{ noi_dung }}">
+    <button type="submit"{% if not them_moi %} disabled{% endif %}>
+      Xác nhận thêm {{ them_moi | length }} thành viên
+    </button>
+    <a href="/members/import">Chọn tệp khác</a>
+  </form>
+</section>
+{% endblock %}

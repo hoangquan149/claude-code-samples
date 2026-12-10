@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Nhập thành viên từ CSV{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Nhập thành viên từ tệp CSV</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <p>
+    Tệp CSV cần dòng tiêu đề với ba cột <code>ho_ten</code>,
+    <code>ma_sinh_vien</code>, <code>ngay_tham_gia</code>.
+    Thứ tự cột tùy ý, cột thừa được bỏ qua. Lưu ở mã hóa UTF-8.
+  </p>
+  <p>Sau khi tải lên, bạn sẽ xem trước danh sách rồi mới xác nhận.</p>
+  <form method="post" action="/members/import/preview" enctype="multipart/form-data">
+    <label>Tệp CSV
+      <input type="file" name="file" accept=".csv,text/csv" required>
+    </label>
+    <button type="submit">Xem trước</button>
+    <a href="/members">Hủy</a>
+  </form>
+</section>
+{% endblock %}
