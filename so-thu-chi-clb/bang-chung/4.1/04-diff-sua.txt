@@ -1,0 +1,116 @@
+diff --git a/so-thu-chi-clb/app/services/reports.py b/so-thu-chi-clb/app/services/reports.py
+index e4a2910..d9a8782 100644
+--- a/so-thu-chi-clb/app/services/reports.py
++++ b/so-thu-chi-clb/app/services/reports.py
+@@ -18,8 +18,13 @@ def fund_balance(conn: sqlite3.Connection) -> int:
+     """Money currently in the fund: every income minus every expense still in force.
+ 
+     A cancelled expense is not money spent, so it must not lower the balance
+-    (ISSUE-001). The expenses page and monthly_report already leave cancelled
+-    entries out; this reuses the same helper so the three cannot drift apart.
++    (ISSUE-001). This shares total_active_expenses with the expenses page, so
++    those two cannot drift apart.
++
++    monthly_report does NOT share it: it needs a date range, which
++    total_active_expenses does not take, so it keeps its own query and its own
++    copy of the "status = EXPENSE_ACTIVE" rule (see the expense query below).
++    Change that rule and you must change it in both places.
+     """
+     return total_income(conn) - total_active_expenses(conn)
+ 
+diff --git a/so-thu-chi-clb/tests/test_issue_002.py b/so-thu-chi-clb/tests/test_issue_002.py
+index 06d321c..abc8ffe 100644
+--- a/so-thu-chi-clb/tests/test_issue_002.py
++++ b/so-thu-chi-clb/tests/test_issue_002.py
+@@ -73,3 +73,48 @@ def test_cancelled_expense_still_excluded_from_report(conn):
+ 
+     assert report["total_expense"] == 0
+     assert report["expenses"] == []
++
++
++# --- Bổ sung ở bài 4.1, mục 8 bảng kiểm (độ phủ của kiểm thử) ---
++
++
++def test_ngay_dau_thang_sau_khong_lot_vao_bao_cao(conn, make_member, pay_dues):
++    """Chặn chiều NỚI RỘNG của `<=`, vế mà bộ kiểm thử gốc bỏ trống.
++
++    Bản sửa ISSUE-002 đổi biên trên từ `<` sang `<=`. Nếu lỡ nới thêm một ngày
++    nữa, mọi kiểm thử cũ vẫn xanh: dữ liệu gần biên nhất trong bộ kiểm thử có
++    sẵn là 2026-04-02 (test_reports.py:33), cách biên tận hai ngày.
++    """
++    trong_thang = make_member("Nguyễn Văn An")
++    thang_sau = make_member("Lê Minh Khang")
++
++    pay_dues(trong_thang.id, "2026-10", "2026-10-31", amount=500_000)
++    pay_dues(thang_sau.id, "2026-11", "2026-11-01", amount=700_000)
++
++    report = monthly_report(conn, 2026, 10)
++
++    # Đối chứng dương: ngày cuối tháng 10 phải có.
++    assert "2026-10-31" in [i.received_on for i in report["incomes"]]
++
++    # DÒNG CHẶN: ngày đầu tháng 11 không được lọt vào báo cáo tháng 10.
++    assert "2026-11-01" not in [i.received_on for i in report["incomes"]]
++    assert report["total_income"] == 500_000
++
++
++def test_bien_cuoi_thang_dung_ca_voi_thang_28_ngay(conn, make_member, pay_dues):
++    """Tháng 2 là trường hợp khó nhất của month_range, bộ kiểm thử gốc không chạm.
++
++    Bộ kiểm thử gốc chỉ chạy trên tháng 10/2026 (31 ngày). Lỗi gốc là lỗi biên
++    ngày tháng, mà độ dài tháng chính là thứ sinh ra biên đó.
++    """
++    giua_thang = make_member("Trần Thị Bình")
++    ngay_cuoi = make_member("Phạm Quốc Đạt")
++
++    pay_dues(giua_thang.id, "2026-02", "2026-02-14", amount=100_000)
++    pay_dues(ngay_cuoi.id, "2026-02", "2026-02-28", amount=200_000)
++
++    report = monthly_report(conn, 2026, 2)
++
++    assert "2026-02-14" in [i.received_on for i in report["incomes"]]
++    assert "2026-02-28" in [i.received_on for i in report["incomes"]]
++    assert report["total_income"] == 300_000
+diff --git a/so-thu-chi-clb/tests/test_issue_003.py b/so-thu-chi-clb/tests/test_issue_003.py
+index 8798843..a394fb1 100644
+--- a/so-thu-chi-clb/tests/test_issue_003.py
++++ b/so-thu-chi-clb/tests/test_issue_003.py
+@@ -12,19 +12,29 @@ def _ma_sv(members):
+ 
+ 
+ def test_search_is_case_insensitive_for_name(conn, make_member):
+-    make_member("Nguyễn Văn An", student_code="SV2023001")
+-    # Ba cái tên phiếu nói "ra nhầm": đều chứa "an" chữ thường thật.
+-    make_member("Trần Thanh Hương", student_code="SV2023002")
+-    make_member("Phạm Thu Trang", student_code="SV2023003")
++    """Đúng ba cái tên phiếu nêu đích danh ở mục "Kết quả mong đợi".
+ 
+-    # Đối chứng dương: gõ đúng hoa thường thì hiện đã ra.
+-    # Bản sửa không được làm hỏng trường hợp đang chạy được.
+-    assert "SV2023001" in _ma_sv(search_members(conn, "An"))
++    Sửa ở bài 4.1, mục 8: bản cũ thay hai trong ba tên của phiếu bằng
++    "Phạm Thu Trang" và giữ "Trần Thanh Hương" — hai cái tên có "an" CHỮ
++    THƯỜNG, tức là trường hợp vốn đã chạy đúng từ đầu. Làm vậy là tự hạ độ
++    khó: kiểm thử không còn bám vào điều phiếu thật sự mô tả.
++
++    Cả ba tên dưới đây đều có chữ A HOA ở đúng chỗ ("Văn An", "An Khánh",
++    "Phương Anh"), nên gõ "an" chữ thường đều trượt trước khi sửa.
++    """
++    make_member("Nguyễn Văn An", student_code="SV2023001")
++    make_member("An Khánh Linh", student_code="SV2023002")
++    make_member("Ngô Phương Anh", student_code="SV2023003")
++    # Người có "an" chữ thường sẵn trong tên ("Thanh"): vốn đã tìm ra được.
++    make_member("Trần Thanh Hương", student_code="SV2023004")
+ 
+-    # DÒNG TÁI HIỆN LỖI: gõ chữ thường trên điện thoại thì phải ra cùng người đó.
+     ket_qua = _ma_sv(search_members(conn, "an"))
++
++    # Đối chứng dương: trường hợp vốn đã chạy đúng, bản sửa không được phá.
++    assert "SV2023004" in ket_qua
++
++    # DÒNG TÁI HIỆN LỖI: cả ba tên phiếu nêu phải ra khi gõ chữ thường.
+     assert "SV2023001" in ket_qua
+-    # Ba người kia vẫn phải còn: bản sửa là nới rộng, không phải thu hẹp.
+     assert "SV2023002" in ket_qua
+     assert "SV2023003" in ket_qua
+ 
