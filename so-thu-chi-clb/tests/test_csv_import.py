@@ -101,3 +101,65 @@ def test_nhap_lai_cung_tep_lan_hai_khong_thay_doi_gi(conn):
     assert _nhom(lan_hai, "SV2026002") == "da_co"
     assert tom_tat["da_them"] == 0
     assert [(m.id, m.full_name, m.student_code) for m in list_members(conn)] == sau_lan_mot
+
+
+# --- Ba trang: tải lên, xem trước, xác nhận ---
+
+TEP_MAU = TIEU_DE + "\n".join(
+    [
+        "Trần Thị Bình,SV2026002,2026-09-01",
+        "X,SV2026003,2026-09-01",
+    ]
+)
+
+
+def _tai_len(client, text=TEP_MAU):
+    return client.post(
+        "/members/import/preview",
+        files={"file": ("danh-sach.csv", text.encode("utf-8"), "text/csv")},
+    )
+
+
+def test_thanh_vien_thuong_khong_mo_duoc_trang_nhap(member_client):
+    assert member_client.get("/members/import").status_code == 403
+
+
+def test_thanh_vien_thuong_khong_xac_nhan_duoc(member_client, conn):
+    response = member_client.post(
+        "/members/import/confirm", data={"noi_dung": TEP_MAU}, follow_redirects=False
+    )
+    assert response.status_code == 403
+    assert list_members(conn) == []
+
+
+def test_trang_import_khong_bi_route_member_id_nuot(treasurer_client):
+    """/members/import phải là trang nhập, không phải chi tiết thành viên id='import'."""
+    response = treasurer_client.get("/members/import")
+    assert response.status_code == 200
+    assert "CSV" in response.text
+
+
+def test_xem_truoc_hien_ca_dong_loi_va_chua_them_ai(treasurer_client, conn):
+    response = _tai_len(treasurer_client)
+
+    assert response.status_code == 200
+    assert "Trần Thị Bình" in response.text
+    assert "Họ tên phải có ít nhất 2 ký tự." in response.text
+    assert list_members(conn) == []
+
+
+def test_tep_thieu_cot_bi_tu_choi(treasurer_client, conn):
+    response = _tai_len(treasurer_client, "ho_ten,ma_sinh_vien\nTrần Thị Bình,SV2026002")
+
+    assert response.status_code == 400
+    assert "ngay_tham_gia" in response.text
+    assert list_members(conn) == []
+
+
+def test_xac_nhan_thi_them_dung_dong_hop_le(treasurer_client, conn):
+    response = treasurer_client.post(
+        "/members/import/confirm", data={"noi_dung": TEP_MAU}, follow_redirects=False
+    )
+
+    assert response.status_code == 303
+    assert [m.student_code for m in list_members(conn)] == ["SV2026002"]
