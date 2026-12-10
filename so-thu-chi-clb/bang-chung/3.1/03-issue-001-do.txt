@@ -1,0 +1,47 @@
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+_____________ test_cancelled_expense_is_added_back_to_fund_balance _____________
+
+conn = <sqlite3.Connection object at 0x104e7e020>
+make_member = <function make_member.<locals>._make at 0x104e18b80>
+pay_dues = <function pay_dues.<locals>._pay at 0x104e18d60>
+
+    def test_cancelled_expense_is_added_back_to_fund_balance(conn, make_member, pay_dues):
+        member = make_member("Trần Thu Hà")
+        pay_dues(member.id, "2026-10", "2026-10-05", amount=500_000)
+    
+        balance_before = fund_balance(conn)  # X trong phiếu
+        # Đối chứng dương: quỹ có đúng số tiền đã thu, để các phép so dưới có nghĩa.
+        assert balance_before == 500_000
+    
+        expense = ledger.create_expense(
+            conn,
+            spent_on="2026-10-10",
+            amount=100_000,
+            category="Nước uống",
+            description="Mua nước họp câu lạc bộ",
+            created_by="thuquy",
+        )
+        # Đối chứng dương (bước 3 của phiếu, hiện đang ĐÚNG):
+        # ghi khoản chi thì số dư giảm đúng số tiền đó.
+        # Thiếu dòng này thì dòng cuối vẫn đỏ kể cả khi fund_balance trả bừa một hằng số.
+        assert fund_balance(conn) == balance_before - 100_000
+    
+        ledger.cancel_expense(conn, expense.id, note="Nhập nhầm")
+    
+        # DÒNG TÁI HIỆN LỖI (bước 5 của phiếu):
+        # khoản chi đã hủy không còn là tiền đã tiêu, số dư phải quay về X.
+>       assert fund_balance(conn) == balance_before
+E       assert 400000 == 500000
+E        +  where 400000 = fund_balance(<sqlite3.Connection object at 0x104e7e020>)
+
+tests/test_issue_001.py:36: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10
+  /Users/quannh/Workspace/claude-code-samples/so-thu-chi-clb/.venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_issue_001.py::test_cancelled_expense_is_added_back_to_fund_balance
+1 failed, 1 passed, 1 warning in 0.08s
