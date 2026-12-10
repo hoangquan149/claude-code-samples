@@ -1,0 +1,46 @@
+diff --git a/so-thu-chi-clb/tests/test_expenses.py b/so-thu-chi-clb/tests/test_expenses.py
+index a2f9bd7..1d30076 100644
+--- a/so-thu-chi-clb/tests/test_expenses.py
++++ b/so-thu-chi-clb/tests/test_expenses.py
+@@ -55,10 +55,18 @@ def test_treasurer_cancels_expense(treasurer_client, add_expense, conn):
+     assert cancelled.cancel_note == "Nhập nhầm"
+ 
+ 
+-def test_member_cannot_cancel_expense(member_client, add_expense):
++def test_member_cannot_cancel_expense(member_client, conn, add_expense):
++    """Thanh vien thuong bi tu choi, va khoan chi van con hieu luc.
++
++    Ban cu chi co "assert response.status_code != 200". Huy thanh cong thi
++    route tra ve 303, ma 303 cung khac 200, nen phep so do van xanh ngay ca
++    khi thanh vien huy duoc that. Ban nay doi dung ma 403, va quan trong hon
++    la kiem lai trang thai khoan chi: dieu ten kiem thu thuc su hua.
++    """
+     expense = add_expense("2026-03-10", 120_000)
+     response = member_client.post(f"/expenses/{expense.id}/cancel", follow_redirects=False)
+-    assert response.status_code != 200
++    assert response.status_code == 403
++    assert get_expense(conn, expense.id).status == "active"
+ 
+ 
+ def test_cancel_twice_is_rejected(conn, add_expense):
+diff --git a/so-thu-chi-clb/tests/test_reports.py b/so-thu-chi-clb/tests/test_reports.py
+index abb9296..d9b6a83 100644
+--- a/so-thu-chi-clb/tests/test_reports.py
++++ b/so-thu-chi-clb/tests/test_reports.py
+@@ -3,8 +3,15 @@ from app.services.reports import fund_balance, monthly_report, unpaid_members
+ 
+ 
+ def test_monthly_report_page(treasurer_client):
++    """Thu quy mo duoc trang Bao cao thang va trang that su hien ra.
++
++    Ban cu chi co "assert response is not None". TestClient khong bao gio tra
++    ve None, nen phep so do xanh ca khi trang tra 403 hay 500. Ban nay kiem
++    dung hai dieu ten kiem thu hua: vao duoc (200) va dung thang duoc yeu cau.
++    """
+     response = treasurer_client.get("/reports/monthly", params={"month": "2026-03"})
+-    assert response is not None
++    assert response.status_code == 200
++    assert "Báo cáo tháng 2026-03" in response.text
+ 
+ 
+ def test_member_cannot_see_monthly_report(member_client):

@@ -1,0 +1,10 @@
+93a7e23 docs: bao cao kiem thu dot bien va ket qua chay cho bai 3.2
+ so-thu-chi-clb/bang-chung/3.2/00-khai-bao-ai.md    |  52 ++++++
+ .../bang-chung/3.2/01-bao-cao-dot-bien.md          | 176 +++++++++++++++++++++
+ so-thu-chi-clb/bang-chung/3.2/02-ket-qua-chay.txt  | 124 +++++++++++++++
+ so-thu-chi-clb/bang-chung/3.2/03-ket-qua-cuoi.txt  |   9 ++
+ 4 files changed, 361 insertions(+)
+85d341a test: thay hai kiem thu rong bang kiem thu co kiem that
+ so-thu-chi-clb/tests/test_expenses.py | 12 ++++++++++--
+ so-thu-chi-clb/tests/test_reports.py  |  9 ++++++++-
+ 2 files changed, 18 insertions(+), 3 deletions(-)
