@@ -1,0 +1,87 @@
+diff --git a/so-thu-chi-clb/app/services/reports.py b/so-thu-chi-clb/app/services/reports.py
+index acafe00..dc86b6f 100644
+--- a/so-thu-chi-clb/app/services/reports.py
++++ b/so-thu-chi-clb/app/services/reports.py
+@@ -30,7 +30,7 @@ def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
+             """
+             SELECT i.*, m.full_name AS member_name
+             FROM incomes i LEFT JOIN members m ON m.id = i.member_id
+-            WHERE i.received_on >= ? AND i.received_on < ?
++            WHERE i.received_on >= ? AND i.received_on <= ?
+             ORDER BY i.received_on, i.id
+             """,
+             (start, end),
+@@ -41,7 +41,7 @@ def monthly_report(conn: sqlite3.Connection, year: int, month: int) -> dict:
+         for row in conn.execute(
+             """
+             SELECT * FROM expenses
+-            WHERE status = ? AND spent_on >= ? AND spent_on < ?
++            WHERE status = ? AND spent_on >= ? AND spent_on <= ?
+             ORDER BY spent_on, id
+             """,
+             (EXPENSE_ACTIVE, start, end),
+diff --git a/so-thu-chi-clb/tests/test_reports.py b/so-thu-chi-clb/tests/test_reports.py
+index abb9296..418ad18 100644
+--- a/so-thu-chi-clb/tests/test_reports.py
++++ b/so-thu-chi-clb/tests/test_reports.py
+@@ -42,6 +42,60 @@ def test_monthly_report_totals(conn, make_member, pay_dues, add_expense):
+     assert report["by_category"] == [("Nước uống", 120_000), ("Văn phòng phẩm", 80_000)]
+ 
+ 
++def test_monthly_report_includes_last_day_of_31_day_month(conn, make_member, pay_dues, add_expense):
++    """Tháng 3/2026 có 31 ngày: giao dịch ngày 31 phải nằm trong báo cáo."""
++    an = make_member("Nguyễn Văn An")
++    pay_dues(an.id, "2026-03", "2026-03-31")
++    record_donation(conn, received_on="2026-03-31", amount=150_000, note="", created_by="thuquy")
++    add_expense("2026-03-31", 70_000)
++    # Ngày đầu tháng sau không được lọt vào báo cáo tháng này.
++    record_donation(conn, received_on="2026-04-01", amount=900_000, note="", created_by="thuquy")
++    add_expense("2026-04-01", 800_000)
++
++    report = monthly_report(conn, 2026, 3)
++
++    assert [i.received_on for i in report["incomes"]] == ["2026-03-31", "2026-03-31"]
++    assert [e.spent_on for e in report["expenses"]] == ["2026-03-31"]
++    assert report["total_dues"] == 50_000
++    assert report["total_donations"] == 150_000
++    assert report["total_income"] == 200_000
++    assert report["total_expense"] == 70_000
++    assert report["net"] == 130_000
++
++
++def test_monthly_report_includes_last_day_of_28_day_month(conn, add_expense):
++    """Tháng 2/2026 có 28 ngày: giao dịch ngày 28 phải nằm trong báo cáo."""
++    record_donation(conn, received_on="2026-02-28", amount=120_000, note="", created_by="thuquy")
++    add_expense("2026-02-28", 40_000)
++    # Ngày đầu tháng sau không được lọt vào báo cáo tháng này.
++    record_donation(conn, received_on="2026-03-01", amount=700_000, note="", created_by="thuquy")
++    add_expense("2026-03-01", 600_000)
++
++    report = monthly_report(conn, 2026, 2)
++
++    assert [i.received_on for i in report["incomes"]] == ["2026-02-28"]
++    assert [e.spent_on for e in report["expenses"]] == ["2026-02-28"]
++    assert report["total_income"] == 120_000
++    assert report["total_expense"] == 40_000
++    assert report["net"] == 80_000
++
++
++def test_monthly_report_excludes_first_day_of_next_month(conn, add_expense):
++    """Giao dịch ngày đầu tháng sau chỉ thuộc về tháng sau."""
++    record_donation(conn, received_on="2026-04-01", amount=900_000, note="", created_by="thuquy")
++    add_expense("2026-04-01", 800_000)
++
++    march = monthly_report(conn, 2026, 3)
++    assert march["incomes"] == []
++    assert march["expenses"] == []
++    assert march["total_income"] == 0
++    assert march["total_expense"] == 0
++
++    april = monthly_report(conn, 2026, 4)
++    assert april["total_income"] == 900_000
++    assert april["total_expense"] == 800_000
++
++
+ def test_monthly_report_skips_cancelled_expenses(conn, add_expense):
+     add_expense("2026-03-08", 120_000)
+     wrong = add_expense("2026-03-09", 1_000_000, "Đặt cọc")

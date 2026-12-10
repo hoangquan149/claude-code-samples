@@ -1,0 +1,12 @@
+cbc5e7a fix: bao cao thang nhan ca giao dich ngay cuoi thang
+ so-thu-chi-clb/app/services/reports.py |  4 +--
+ so-thu-chi-clb/tests/test_reports.py   | 54 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 56 insertions(+), 2 deletions(-)
+78727a7 docs: chot not bon quyet dinh muc 5.5 cho bai 2.1
+ ghi-chu-cua-toi/2.1-tra-cuu-de-viet-dac-ta.md | 19 ++++++++++++++-----
+ 1 file changed, 14 insertions(+), 5 deletions(-)
+124134f docs: ba ban dac ta cho ba yeu cau cua thu quy
+ .../bang-chung/2.1/02-dac-ta-bao-cao-thang.md      | 79 +++++++++++++++++++++
+ .../bang-chung/2.1/03-dac-ta-nhac-dong-quy.md      | 77 +++++++++++++++++++++
+ .../bang-chung/2.1/04-dac-ta-nhap-csv.md           | 80 ++++++++++++++++++++++
+ 3 files changed, 236 insertions(+)
